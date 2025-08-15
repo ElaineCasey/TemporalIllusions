@@ -1,0 +1,194 @@
+<!-- // Short script to demonstrate some common temporal illusions -->
+<!-- 1. Oddball, 2. Flash-lag 3. Tau effect -->
+<!-- EC 15/08/2025 -->
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Temporal Illusions Demos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/addons/p5.sound.min.js"
+    >
+      // no longer have temporal bisection task, but breaks if uncomment this line, idk :/
+    </script>
+    <style>
+      body {
+        background-color: black;
+        color: white;
+        text-align: center;
+        font-family: sans-serif;
+      }
+      button {
+        margin: 10px;
+        padding: 10px 20px;
+        font-size: 16px;
+      }
+      canvas {
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Temporal Illusions Demo</h1>
+    <p>Select a demo below and follow the on-screen instructions.</p>
+    <div>
+      <button onclick="setDemo('chronostasis')">Oddball</button>
+      <button onclick="setDemo('flashlag')">Flash–Lag Effect</button>
+      <button onclick="setDemo('taueffect')">Tau Effect</button>
+      <button onclick="togglePause()">Pause / Resume</button>
+    </div>
+    <script>
+      // --- Setup variables ---
+      let demo = null;
+      let moveX, tauFrame;
+      let paused = false;
+
+      // Chronostasis variables
+      let oddballIndex = 6;
+      let stimOnFrames = 9;
+      let stimOffFrames = 3;
+      let totalStimuli = 12;
+
+      // Tau effect
+      let positions,
+        intervals = [30, 60, 30];
+
+      function setup() {
+        // setup screen & create canvas area in the centre to present stimuli
+        createCanvas(800, 400);
+        frameRate(60);
+        textAlign(CENTER, CENTER);
+        textSize(20);
+      }
+
+      function togglePause() {
+        // allow pause button
+        paused = !paused;
+      }
+
+      function setDemo(name) {
+        // choose demo
+        demo = name;
+        background(0);
+
+        if (demo === "chronostasis") {
+          oddballIndex = floor(random(3, totalStimuli - 3));
+        }
+        if (demo === "flashlag") {
+          moveX = -50;
+          flashFramesLeft = 0;
+        }
+        if (demo === "taueffect") {
+          tauFrame = 0;
+          positions = [width / 3, width / 2, (2 * width) / 3];
+        }
+      }
+
+      function draw() {
+        if (paused) return;
+
+        background(0);
+        fill(255);
+
+        if (demo === null) {
+          text("Choose a demo above.", width / 2, height / 2);
+        } else if (demo === "chronostasis") {
+          chronostasisDemo();
+        } else if (demo === "flashlag") {
+          flashLagDemo();
+        } else if (demo === "taueffect") {
+          tauEffectDemo();
+        } else if (demo === "temporalbisection") {
+          temporalBisectionDemo();
+        }
+      }
+
+      // --- Chronostasis/Oddball ---
+      function chronostasisDemo() {
+        text(
+          "Oddball Effect\nFocus on the series of flashes. How long is the red circle presented for?",
+          width / 2,
+          30
+        );
+
+        let cycleFrames = stimOnFrames + stimOffFrames;
+        let stimIndex = floor(frameCount / cycleFrames) % totalStimuli;
+        let frameInCycle = frameCount % cycleFrames;
+
+        if (frameInCycle < stimOnFrames) {
+          if (stimIndex === oddballIndex) fill(255, 0, 0);
+          // let all flashes be white and if not be red, red is the "oddball", do with other stimuli in future
+          else fill(255);
+          ellipse(width / 2, height / 2, 100, 100);
+        }
+      }
+
+      let flashFramesLeft = 0;
+
+      function flashLagDemo() {
+        text(
+          "Flash–Lag Effect\nWatch the moving dot & the flash. Which one happens first?",
+          width / 2,
+          30
+        );
+
+        let flashDuration = 1; // flash lasts exactly one frame
+        moveX += 6;
+        if (moveX > width + 50) moveX = -50;
+
+        // Moving dot
+        noStroke();
+        fill(255);
+        ellipse(moveX, height / 2, 60, 60);
+
+        // Trigger flash exactly at center
+        if (flashFramesLeft === 0 && abs(moveX - width / 2) < 3) {
+          flashFramesLeft = flashDuration;
+        }
+
+        // Flash — only for one frame
+        if (flashFramesLeft > 0) {
+          noStroke();
+          fill(255, 0, 0); // solid red flash
+          ellipse(width / 2, height / 2, 60, 60);
+          flashFramesLeft--;
+        }
+      }
+
+      // --- Tau Effect ---
+      function tauEffectDemo() {
+        text(
+          "Tau Effect\nUP/DOWN to change middle interval.\nMiddle interval: " +
+            intervals[1] +
+            " frames",
+          width / 2,
+          30
+        );
+        // if duration < 30, percieved closer to 1st, if >30 closer to 3rd
+
+        let totalFrames = intervals.reduce((a, b) => a + b, 0);
+        let cycleFrame = frameCount % totalFrames;
+
+        if (cycleFrame < intervals[0]) {
+          fill(255);
+          ellipse(positions[0], height / 2, 30, 30);
+        } else if (cycleFrame < intervals[0] + intervals[1]) {
+          fill(255);
+          ellipse(positions[1], height / 2, 30, 30);
+        } else {
+          fill(255);
+          ellipse(positions[2], height / 2, 30, 30);
+        }
+      }
+
+      function keyPressed() {
+        if (demo === "taueffect") {
+          if (keyCode === UP_ARROW) intervals[1] += 5;
+          if (keyCode === DOWN_ARROW && intervals[1] > 5) intervals[1] -= 5;
+        }
+      }
+    </script>
+  </body>
+</html>
